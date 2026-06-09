@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+
+export type Challenge = {
+  name: string;
+  category: string;
+  difficulty: string;
+  points: number;
+  description: string;
+  flag: string;
+  hints: string[];
+  imageUrl: string;
+  enabled: boolean;
+};
+
+const DEFAULT: Challenge = {
+  name: "Hidden Colors",
+  category: "Steganography",
+  difficulty: "Easy",
+  points: 100,
+  description:
+    "An employee uploaded a harmless-looking image before leaving the company. Our analysts suspect sensitive information was hidden using image manipulation techniques. Can you uncover the secret?",
+  flag: "flag{color_planes_reveal_secrets}",
+  hints: [
+    "The image may reveal different information depending on how you look at it.",
+    "Color channels often tell different stories.",
+    "Try StegSolve and inspect individual bit planes.",
+  ],
+  imageUrl: "/evidence.png",
+  enabled: true,
+};
+
+const KEY = "hidden-colors:challenge";
+
+export function loadChallenge(): Challenge {
+  if (typeof window === "undefined") return DEFAULT;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return DEFAULT;
+    return { ...DEFAULT, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT;
+  }
+}
+
+export function saveChallenge(c: Challenge) {
+  localStorage.setItem(KEY, JSON.stringify(c));
+  window.dispatchEvent(new Event("challenge:updated"));
+}
+
+export function resetChallenge() {
+  localStorage.removeItem(KEY);
+  window.dispatchEvent(new Event("challenge:updated"));
+}
+
+export function useChallenge() {
+  const [c, setC] = useState<Challenge>(DEFAULT);
+  useEffect(() => {
+    setC(loadChallenge());
+    const h = () => setC(loadChallenge());
+    window.addEventListener("challenge:updated", h);
+    window.addEventListener("storage", h);
+    return () => {
+      window.removeEventListener("challenge:updated", h);
+      window.removeEventListener("storage", h);
+    };
+  }, []);
+  return c;
+}
